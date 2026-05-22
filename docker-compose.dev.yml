@@ -1,0 +1,36 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: fifa-postgres-dev
+    environment:
+      POSTGRES_USER: fifa_user
+      POSTGRES_PASSWORD: fifa_password
+      POSTGRES_DB: fifa_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - fifa_pg_data_dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fifa_user -d fifa_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: fifa-redis-dev
+    ports:
+      - "6379:6379"
+    volumes:
+      - fifa_redis_data_dev:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  fifa_pg_data_dev:
+  fifa_redis_data_dev:

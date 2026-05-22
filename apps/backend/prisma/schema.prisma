@@ -1,0 +1,103 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  username     String    @unique
+  passwordHash String
+  role         Role      @default(USER)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  @@map("users")
+}
+
+enum Role {
+  USER
+  MODERATOR
+  ADMIN
+  SYSTEM
+}
+
+model Team {
+  id          String    @id @default(uuid())
+  name        String
+  countryCode String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  homeMatches Match[]   @relation("HomeTeam")
+  awayMatches Match[]   @relation("AwayTeam")
+
+  @@map("teams")
+}
+
+model Match {
+  id          String      @id @default(uuid())
+  homeTeamId  String
+  awayTeamId  String
+  homeScore   Int         @default(0)
+  awayScore   Int         @default(0)
+  status      MatchStatus @default(SCHEDULED)
+  startTime   DateTime
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  deletedAt   DateTime?
+
+  homeTeam    Team        @relation("HomeTeam", fields: [homeTeamId], references: [id])
+  awayTeam    Team        @relation("AwayTeam", fields: [awayTeamId], references: [id])
+  events      MatchEvent[]
+
+  @@map("matches")
+}
+
+enum MatchStatus {
+  SCHEDULED
+  PRE_LIVE
+  LIVE
+  HALFTIME
+  EXTRA_TIME
+  PENALTIES
+  FINISHED
+  CANCELED
+}
+
+model MatchEvent {
+  id             String    @id @default(uuid())
+  matchId        String
+  type           String    // goal, yellow_card, substitution
+  payload        Json      // details about the event
+  sequenceNumber Int       // for state recovery and ordering
+  timestamp      DateTime  @default(now())
+  source         String    // provider, admin, AI
+  version        Int       @default(1) // event schema version
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  deletedAt      DateTime?
+
+  match          Match     @relation(fields: [matchId], references: [id])
+
+  @@unique([matchId, sequenceNumber])
+  @@map("match_events")
+}
+
+model DomainEvent {
+  id             String    @id @default(uuid())
+  eventName      String    // e.g. GoalScoredEvent
+  aggregateId    String    // e.g. MatchId
+  payload        Json      
+  sequenceNumber Int       @default(autoincrement()) // Global event sequence
+  occurredOn     DateTime  @default(now())
+
+  @@index([aggregateId])
+  @@index([eventName])
+  @@map("domain_events")
+}
